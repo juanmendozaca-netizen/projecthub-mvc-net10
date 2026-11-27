@@ -1,0 +1,104 @@
+@model IReadOnlyList<TaskListDto>
+
+@{
+    var canManage = ViewData["CanManage"] as bool? == true;
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="surface-card table-responsive">
+    <table class="table align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Tarea</th>
+                <th>Proyecto</th>
+                <th>Estado</th>
+                <th>Prioridad</th>
+                <th>Etiquetas</th>
+                <th>Fecha límite</th>
+                <th>Responsable</th>
+                <th><span class="visually-hidden">Acciones</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var task in Model)
+            {
+                var statusLabel = task.Status switch
+                {
+                    ProjectTaskStatus.Pending => "Pendiente",
+                    ProjectTaskStatus.InProgress => "En progreso",
+                    ProjectTaskStatus.Completed => "Completada",
+                    _ => "Desconocido"
+                };
+                var statusClass = task.Status switch
+                {
+                    ProjectTaskStatus.Pending => "status-warning",
+                    ProjectTaskStatus.InProgress => "status-info",
+                    ProjectTaskStatus.Completed => "status-success",
+                    _ => "status-neutral"
+                };
+                var priorityLabel = task.Priority switch
+                {
+                    TaskPriority.High => "Alta",
+                    TaskPriority.Medium => "Media",
+                    TaskPriority.Low => "Baja",
+                    _ => "Desconocida"
+                };
+                var priorityClass = task.Priority switch
+                {
+                    TaskPriority.High => "priority-high",
+                    TaskPriority.Medium => "priority-medium",
+                    TaskPriority.Low => "priority-low",
+                    _ => ""
+                };
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@task.Id" class="project-name">@task.Title</a></td>
+                    <td>@task.ProjectName</td>
+                    <td><span class="status-badge @statusClass">@statusLabel</span></td>
+                    <td><span class="priority-label @priorityClass">@priorityLabel</span></td>
+                    <td>
+                        @if (task.TagNames.Count == 0)
+                        {
+                            <span class="text-secondary">Sin etiquetas</span>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var tagName in task.TagNames)
+                                {
+                                    <span class="tag-chip">@tagName</span>
+                                }
+                            </div>
+                        }
+                    </td>
+                    <td>
+                        @if (task.IsOverdue)
+                        {
+                            <span class="status-badge status-danger">Vencida</span>
+                        }
+                        else
+                        {
+                            @(task.DueDate?.ToString("dd/MM/yyyy") ?? "Sin fecha")
+                        }
+                    </td>
+                    <td>@(task.AssigneeName ?? "Sin asignar")</td>
+                    <td class="text-end text-nowrap">
+                        <form asp-action="UpdateStatus" asp-route-id="@task.Id" asp-route-returnUrl="@returnUrl" method="post" class="d-inline-flex gap-1 align-items-center">
+                            <select name="status" class="form-select form-select-sm" aria-label="Cambiar estado de @task.Title">
+                                @foreach (var option in Html.GetEnumSelectList<ProjectTaskStatus>())
+                                {
+                                    <option value="@option.Value" selected="@(option.Value == ((int)task.Status).ToString() ? "selected" : null)">@option.Text</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Actualizar</button>
+                        </form>
+                        @if (canManage)
+                        {
+                            <a asp-action="Edit" asp-route-id="@task.Id" class="btn btn-sm btn-outline-secondary">Editar</a>
+                            <a asp-action="Delete" asp-route-id="@task.Id" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

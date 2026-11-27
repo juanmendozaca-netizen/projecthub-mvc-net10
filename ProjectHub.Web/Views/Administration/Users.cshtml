@@ -1,0 +1,53 @@
+@model IReadOnlyList<AdminUserRowDto>
+
+@{
+    ViewData["Title"] = "Administración de usuarios";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Administración</p>
+        <h1>Usuarios y roles</h1>
+        <p class="text-secondary mb-0">Asigna únicamente los roles definidos en ProjectHub. No se puede retirar el rol al último administrador.</p>
+    </div>
+</div>
+
+@if (TempData["AdministrationSuccess"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["AdministrationError"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="surface-card table-responsive">
+    <table class="table align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Correo electrónico</th>
+                <th>Rol actual</th>
+                <th>Asignar rol</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model)
+            {
+                <tr>
+                    <td>@user.Email</td>
+                    <td>@user.Role</td>
+                    <td>
+                        <form asp-action="UpdateRole" method="post" class="role-assignment d-flex flex-wrap gap-2">
+                            <input type="hidden" name="UserId" value="@user.Id" />
+                            <select name="Role" class="form-select form-select-sm" aria-label="Nuevo rol para @user.Email">
+                                <option value="Usuario" selected="@(user.Role == "Usuario" ? "selected" : null)">Usuario</option>
+                                <option value="Administrador" selected="@(user.Role == "Administrador" ? "selected" : null)">Administrador</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

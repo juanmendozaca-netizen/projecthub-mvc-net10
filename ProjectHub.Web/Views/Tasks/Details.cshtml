@@ -1,0 +1,52 @@
+@model TaskListDto
+
+@{
+    ViewData["Title"] = "Detalle de tarea";
+    var statusLabel = Model.Status switch
+    {
+        ProjectTaskStatus.Pending => "Pendiente",
+        ProjectTaskStatus.InProgress => "En progreso",
+        ProjectTaskStatus.Completed => "Completada",
+        _ => "Desconocido"
+    };
+    var priorityLabel = Model.Priority switch
+    {
+        TaskPriority.High => "Alta",
+        TaskPriority.Medium => "Media",
+        TaskPriority.Low => "Baja",
+        _ => "Desconocida"
+    };
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">@Model.ProjectName</p>
+        <h1>@Model.Title</h1>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver a tareas</a>
+</div>
+<div class="surface-card project-detail-card">
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <span class="status-badge status-info">@statusLabel</span>
+        <span class="priority-label">Prioridad: @priorityLabel</span>
+        @if (Model.IsOverdue)
+        {
+            <span class="status-badge status-danger">Vencida</span>
+        }
+    </div>
+    @if (Model.TagNames.Count > 0)
+    {
+        <div class="d-flex flex-wrap gap-2 mb-3" aria-label="Etiquetas de la tarea">
+            @foreach (var tagName in Model.TagNames)
+            {
+                <span class="tag-chip">@tagName</span>
+            }
+        </div>
+    }
+    <p class="text-secondary">@(string.IsNullOrWhiteSpace(Model.Description) ? "Sin descripción." : Model.Description)</p>
+    <div class="row g-3 mt-2">
+        <div class="col-sm-4"><div class="metric-card"><span>Inicio</span><strong>@Model.StartDate.ToString("dd/MM/yyyy")</strong></div></div>
+        <div class="col-sm-4"><div class="metric-card"><span>Fecha límite</span><strong>@(Model.DueDate?.ToString("dd/MM/yyyy") ?? "Sin fecha")</strong></div></div>
+        <div class="col-sm-4"><div class="metric-card"><span>Responsable</span><strong>@(Model.AssigneeName ?? "Sin asignar")</strong></div></div>
+    </div>
+</div>

@@ -1,0 +1,18 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Se ha producido un error";
+}
+
+<div class="surface-card form-card">
+    <p class="eyebrow">ProjectHub</p>
+    <h1 class="text-danger">No se pudo completar la solicitud</h1>
+    <p class="text-secondary">Se ha producido un error al procesar la solicitud. Inténtalo de nuevo más tarde.</p>
+
+@if (Model.ShowRequestId)
+{
+    <p>
+        <strong>Identificador de solicitud:</strong> <code>@Model.RequestId</code>
+    </p>
+}
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Volver al inicio</a>
+</div>

@@ -1,0 +1,36 @@
+@model TaskFormDto
+
+@{
+    ViewData["Title"] = "Nueva tarea";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Tareas</p>
+        <h1>Crear tarea</h1>
+    </div>
+</div>
+<div class="surface-card form-card">
+    @if (ViewBag.ProjectOptions is IEnumerable<SelectListItem> projectOptions && !projectOptions.Any())
+    {
+        <div class="empty-state">
+            <p class="text-secondary">Primero crea un proyecto para poder añadirle tareas.</p>
+            <a asp-controller="Projects" asp-action="Create" class="btn btn-primary">Crear proyecto</a>
+        </div>
+    }
+    else
+    {
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <partial name="_TaskForm" model="Model" />
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Guardar tarea</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

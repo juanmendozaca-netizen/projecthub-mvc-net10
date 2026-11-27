@@ -1,0 +1,52 @@
+@model ProjectListDto
+
+@{
+    ViewData["Title"] = "Detalle del proyecto";
+    var statusLabel = Model.Status switch
+    {
+        ProjectStatus.Active => "Activo",
+        ProjectStatus.Completed => "Completado",
+        ProjectStatus.Archived => "Archivado",
+        _ => "Desconocido"
+    };
+    var statusClass = Model.Status switch
+    {
+        ProjectStatus.Active => "status-info",
+        ProjectStatus.Completed => "status-success",
+        ProjectStatus.Archived => "status-neutral",
+        _ => "status-neutral"
+    };
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Proyecto</p>
+        <h1>@Model.Name</h1>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+    </div>
+</div>
+
+<div class="surface-card project-detail-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <span class="status-badge @statusClass">@statusLabel</span>
+            <p class="text-secondary mt-3 mb-0">@(string.IsNullOrWhiteSpace(Model.Description) ? "Sin descripción." : Model.Description)</p>
+        </div>
+        <div class="text-end">
+            <div class="small text-secondary">Fecha límite</div>
+            <strong>@(Model.DueDate?.ToString("dd/MM/yyyy") ?? "Sin fecha")</strong>
+        </div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4"><div class="metric-card"><span>Inicio</span><strong>@Model.StartDate.ToString("dd/MM/yyyy")</strong></div></div>
+        <div class="col-sm-4"><div class="metric-card"><span>Tareas</span><strong>@Model.TaskCount</strong></div></div>
+        <div class="col-sm-4"><div class="metric-card"><span>Completadas</span><strong>@Model.CompletedTaskCount</strong></div></div>
+    </div>
+    <div class="d-flex justify-content-between small mb-2"><span>Progreso del proyecto</span><strong>@Model.ProgressPercentage%</strong></div>
+    <div class="progress" role="progressbar" aria-label="Progreso del proyecto" aria-valuenow="@Model.ProgressPercentage" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: @Model.ProgressPercentage%"></div>
+    </div>
+</div>

@@ -1,0 +1,50 @@
+@model IReadOnlyList<TagListDto>
+
+@{
+    ViewData["Title"] = "Mis etiquetas";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Clasificación</p>
+        <h1>Mis etiquetas</h1>
+        <p class="text-secondary mb-0">Reutiliza tus etiquetas en las tareas de distintos proyectos.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Nueva etiqueta</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="surface-card empty-state">
+        <h2>Aún no tienes etiquetas</h2>
+        <p class="text-secondary">Crea etiquetas para clasificar y filtrar tus tareas.</p>
+        <a asp-action="Create" class="btn btn-primary">Crear etiqueta</a>
+    </div>
+}
+else
+{
+    <div class="surface-card table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Etiqueta</th>
+                    <th>Tareas asociadas</th>
+                    <th><span class="visually-hidden">Acciones</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tag in Model)
+                {
+                    <tr>
+                        <td><span class="tag-chip">@tag.Name</span></td>
+                        <td>@tag.TaskCount</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@tag.Id" class="btn btn-sm btn-outline-secondary">Editar</a>
+                            <a asp-action="Delete" asp-route-id="@tag.Id" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

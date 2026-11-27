@@ -1,0 +1,22 @@
+@model TagFormDto
+
+@{
+    ViewData["Title"] = "Eliminar etiqueta";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Etiquetas</p>
+        <h1>Eliminar etiqueta</h1>
+    </div>
+</div>
+<div class="surface-card form-card">
+    <div class="alert alert-warning" role="alert">
+        Se quitará esta etiqueta de las tareas asociadas, pero las tareas no se eliminarán.
+    </div>
+    <p>¿Quieres eliminar la etiqueta <strong>«@Model.Name»</strong>?</p>
+    <form asp-action="Delete" asp-route-id="@ViewData["TagId"]" method="post" class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-danger">Eliminar etiqueta</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+</div>

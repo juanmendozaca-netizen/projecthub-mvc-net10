@@ -1,0 +1,26 @@
+@model TagFormDto
+
+@{
+    ViewData["Title"] = "Editar etiqueta";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Etiquetas</p>
+        <h1>Editar etiqueta</h1>
+    </div>
+</div>
+<div class="surface-card form-card">
+    <form asp-action="Edit" asp-route-id="@ViewData["TagId"]" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <partial name="_TagForm" model="Model" />
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

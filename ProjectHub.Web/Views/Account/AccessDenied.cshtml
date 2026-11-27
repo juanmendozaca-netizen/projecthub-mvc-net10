@@ -1,0 +1,10 @@
+@{
+    ViewData["Title"] = "Acceso denegado";
+}
+
+<section class="surface-card form-card">
+    <p class="eyebrow">Permisos</p>
+    <h1 class="text-danger">No tienes permiso para acceder a esta sección</h1>
+    <p class="text-secondary">Tu cuenta no tiene el rol necesario para realizar esta acción.</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Volver al inicio</a>
+</section>

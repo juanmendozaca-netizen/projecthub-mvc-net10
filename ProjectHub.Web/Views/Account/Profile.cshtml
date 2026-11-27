@@ -1,0 +1,55 @@
+@model ProjectHub.Web.Models.ProfileViewModel
+
+@{
+    ViewData["Title"] = "Mi perfil";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Cuenta</p>
+        <h1>Mi perfil</h1>
+        <p class="text-secondary mb-0">Consulta tu correo y mantén segura tu cuenta.</p>
+    </div>
+</div>
+
+@if (TempData["ProfileSuccess"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+
+<section class="surface-card form-card">
+    <div class="mb-4">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" readonly />
+        <div class="form-text">El correo no se puede cambiar desde esta pantalla.</div>
+    </div>
+
+    <h2 class="h5 mb-3">Cambiar contraseña</h2>
+    <form asp-action="Profile" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+        <input asp-for="Email" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="CurrentPassword" class="form-label"></label>
+            <input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="CurrentPassword" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="NewPassword" class="form-label"></label>
+            <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="NewPassword" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ConfirmNewPassword" class="form-label"></label>
+            <input asp-for="ConfirmNewPassword" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmNewPassword" class="text-danger"></span>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

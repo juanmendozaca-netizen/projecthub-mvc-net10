@@ -1,0 +1,19 @@
+@model TaskFormDto
+
+@{
+    ViewData["Title"] = "Eliminar tarea";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Tareas</p>
+        <h1>Eliminar tarea</h1>
+    </div>
+</div>
+<div class="surface-card form-card">
+    <p>¿Quieres eliminar la tarea <strong>«@Model.Title»</strong>?</p>
+    <form asp-action="Delete" asp-route-id="@ViewData["TaskId"]" method="post" class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-danger">Eliminar definitivamente</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+</div>

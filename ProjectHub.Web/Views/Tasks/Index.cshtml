@@ -1,0 +1,75 @@
+@model IReadOnlyList<TaskListDto>
+
+@{
+    ViewData["Title"] = "Tareas del proyecto";
+    var selectedStatus = ViewData["SelectedStatus"] as string;
+    var selectedPriority = ViewData["SelectedPriority"] as string;
+    var selectedTagId = ViewData["SelectedTagId"] as string;
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Seguimiento</p>
+        <h1>Tareas</h1>
+        <p class="text-secondary mb-0">Filtra y administra las tareas de tus proyectos.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Nueva tarea</a>
+</div>
+
+<form asp-action="Index" method="get" class="surface-card filter-bar mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-lg-2 col-md-6">
+            <label for="searchTerm" class="form-label">Buscar</label>
+            <input id="searchTerm" name="searchTerm" value="@ViewData["SearchTerm"]" class="form-control" placeholder="Título o proyecto" />
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label for="projectId" class="form-label">Proyecto</label>
+            <select id="projectId" name="projectId" asp-items="ViewBag.ProjectFilterOptions" class="form-select">
+                <option value="">Todos los proyectos</option>
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label for="tagId" class="form-label">Etiqueta</label>
+            <select id="tagId" name="tagId" asp-items="ViewBag.TagFilterOptions" class="form-select">
+                <option value="">Todas las etiquetas</option>
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <label for="status" class="form-label">Estado</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Todos</option>
+                @foreach (var option in Html.GetEnumSelectList<ProjectTaskStatus>())
+                {
+                    <option value="@option.Value" selected="@(selectedStatus == option.Value ? "selected" : null)">@option.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <label for="priority" class="form-label">Prioridad</label>
+            <select id="priority" name="priority" class="form-select">
+                <option value="">Todas</option>
+                @foreach (var option in Html.GetEnumSelectList<TaskPriority>())
+                {
+                    <option value="@option.Value" selected="@(selectedPriority == option.Value ? "selected" : null)">@option.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filtrar</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="surface-card empty-state">
+        <h2>No hay tareas para mostrar</h2>
+        <p class="text-secondary">Crea una tarea o cambia los filtros de búsqueda.</p>
+        <a asp-action="Create" class="btn btn-primary">Crear tarea</a>
+    </div>
+}
+else
+{
+    <partial name="_TaskTable" model="Model" />
+}

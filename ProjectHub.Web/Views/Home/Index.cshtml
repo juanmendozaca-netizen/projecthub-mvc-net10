@@ -1,0 +1,120 @@
+﻿@model DashboardDto?
+
+@{
+    ViewData["Title"] = "Inicio";
+}
+
+@if (Model is null)
+{
+    <section class="home-hero surface-card">
+        <p class="eyebrow">Organiza tu trabajo</p>
+        <h1>Todo tu trabajo, en un solo lugar.</h1>
+        <p class="text-secondary">Planifica proyectos, sigue tareas y mantén el foco con ProjectHub.</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <a asp-controller="Account" asp-action="Register" class="btn btn-primary">Crear cuenta</a>
+            <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary">Iniciar sesión</a>
+        </div>
+    </section>
+}
+else
+{
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Tu espacio de trabajo</p>
+            <h1>Hola, @User.Identity?.Name</h1>
+            <p class="text-secondary mb-0">Resumen de tus proyectos y tareas.</p>
+        </div>
+        <a asp-controller="Projects" asp-action="Create" class="btn btn-primary">Nuevo proyecto</a>
+    </div>
+
+    <section class="row g-3 mb-4" aria-label="Resumen">
+        <div class="col-6 col-xl-3"><div class="metric-card dashboard-metric"><span>Proyectos activos</span><strong>@Model.ActiveProjects <small>de @Model.TotalProjects</small></strong></div></div>
+        <div class="col-6 col-xl-3"><div class="metric-card dashboard-metric"><span>Tareas pendientes</span><strong>@Model.PendingTasks</strong></div></div>
+        <div class="col-6 col-xl-3"><div class="metric-card dashboard-metric"><span>En progreso</span><strong>@Model.InProgressTasks</strong></div></div>
+        <div class="col-6 col-xl-3"><div class="metric-card dashboard-metric"><span>Vencidas</span><strong class="@(Model.OverdueTasks > 0 ? "text-danger" : "")">@Model.OverdueTasks</strong></div></div>
+    </section>
+
+    <div class="row g-4">
+        <section class="col-lg-7">
+            <div class="surface-card dashboard-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">Próximas fechas límite</h2>
+                    <a asp-controller="Tasks" asp-action="Index" class="link-primary">Ver tareas</a>
+                </div>
+                @if (Model.UpcomingTasks.Count == 0)
+                {
+                    <p class="text-secondary mb-0">No tienes tareas próximas con fecha límite.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var task in Model.UpcomingTasks)
+                        {
+                            <a asp-controller="Tasks" asp-action="Details" asp-route-id="@task.Id" class="list-group-item list-group-item-action px-0">
+                                <div class="d-flex justify-content-between gap-3">
+                                    <div><strong>@task.Title</strong><div class="small text-secondary">@task.ProjectName</div></div>
+                                    <span class="text-nowrap">@task.DueDate?.ToString("dd/MM/yyyy")</span>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+        <section class="col-lg-5">
+            <div class="surface-card dashboard-panel">
+                <h2 class="h5 mb-3">Progreso de tareas</h2>
+                <div class="d-flex justify-content-between mb-2"><span>Completadas</span><strong>@Model.CompletedTasks de @Model.TotalTasks</strong></div>
+                <div class="progress" role="progressbar" aria-label="Progreso de tareas completadas" aria-valuenow="@(Model.TotalTasks == 0 ? 0 : Model.CompletedTasks * 100 / Model.TotalTasks)" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: @(Model.TotalTasks == 0 ? 0 : Model.CompletedTasks * 100 / Model.TotalTasks)%"></div>
+                </div>
+                <div class="d-flex gap-2 mt-4">
+                    <a asp-controller="Projects" asp-action="Index" class="btn btn-outline-secondary">Mis proyectos</a>
+                    <a asp-controller="Tasks" asp-action="Create" class="btn btn-primary">Nueva tarea</a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="mt-4" aria-label="Progreso de proyectos">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0">Progreso de tus proyectos</h2>
+            <a asp-controller="Projects" asp-action="Index" class="link-primary">Ver proyectos</a>
+        </div>
+        @if (Model.Projects.Count == 0)
+        {
+            <div class="surface-card empty-state">
+                <p class="text-secondary mb-0">Aún no tienes proyectos.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var project in Model.Projects)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <article class="surface-card project-dashboard-card">
+                            <div class="d-flex justify-content-between gap-2 mb-2">
+                                <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id" class="project-name">@project.Name</a>
+                                <span class="small text-secondary">@project.CompletedTaskCount/@project.TaskCount</span>
+                            </div>
+                            <div class="progress" role="progressbar" aria-label="Progreso de @project.Name" aria-valuenow="@project.ProgressPercentage" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar" style="width: @project.ProgressPercentage%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between mt-2 small text-secondary">
+                                <span>@project.ProgressPercentage% completado</span>
+                                <span>@(project.Status switch
+                                {
+                                    ProjectStatus.Active => "Activo",
+                                    ProjectStatus.Completed => "Completado",
+                                    ProjectStatus.Archived => "Archivado",
+                                    _ => "Desconocido"
+                                })</span>
+                            </div>
+                        </article>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}

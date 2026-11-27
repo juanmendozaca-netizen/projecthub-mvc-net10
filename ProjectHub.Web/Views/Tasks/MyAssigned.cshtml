@@ -1,0 +1,45 @@
+@model IReadOnlyList<TaskListDto>
+
+@{
+    ViewData["Title"] = "Mis tareas asignadas";
+    var selectedStatus = ViewData["SelectedStatus"] as string;
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Responsabilidades</p>
+        <h1>Mis tareas asignadas</h1>
+        <p class="text-secondary mb-0">Consulta tus tareas y actualiza su estado.</p>
+    </div>
+</div>
+
+<form asp-action="MyAssigned" method="get" class="surface-card filter-bar mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="status" class="form-label">Estado</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Todos</option>
+                @foreach (var option in Html.GetEnumSelectList<ProjectTaskStatus>())
+                {
+                    <option value="@option.Value" selected="@(selectedStatus == option.Value ? "selected" : null)">@option.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a asp-action="MyAssigned" class="btn btn-outline-secondary">Limpiar</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="surface-card empty-state">
+        <h2>No tienes tareas asignadas</h2>
+        <p class="text-secondary">Las tareas asignadas a tu cuenta aparecerán aquí.</p>
+    </div>
+}
+else
+{
+    <partial name="_TaskTable" model="Model" />
+}

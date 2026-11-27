@@ -1,0 +1,23 @@
+@model ProjectListDto
+
+@{
+    ViewData["Title"] = "Eliminar proyecto";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Proyectos</p>
+        <h1>Eliminar proyecto</h1>
+    </div>
+</div>
+<div class="surface-card form-card">
+    <div class="alert alert-warning" role="alert">
+        Al eliminar el proyecto también se eliminarán sus tareas y las asociaciones con etiquetas. Esta acción no se puede deshacer.
+    </div>
+    <h2 class="h4">¿Quieres eliminar «@Model.Name»?</h2>
+    <p class="text-secondary">@Model.TaskCount tareas asociadas</p>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-danger">Eliminar definitivamente</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+</div>
