@@ -22,39 +22,11 @@
         <tbody>
             @foreach (var task in Model)
             {
-                var statusLabel = task.Status switch
-                {
-                    ProjectTaskStatus.Pending => "Pendiente",
-                    ProjectTaskStatus.InProgress => "En progreso",
-                    ProjectTaskStatus.Completed => "Completada",
-                    _ => "Desconocido"
-                };
-                var statusClass = task.Status switch
-                {
-                    ProjectTaskStatus.Pending => "status-warning",
-                    ProjectTaskStatus.InProgress => "status-info",
-                    ProjectTaskStatus.Completed => "status-success",
-                    _ => "status-neutral"
-                };
-                var priorityLabel = task.Priority switch
-                {
-                    TaskPriority.High => "Alta",
-                    TaskPriority.Medium => "Media",
-                    TaskPriority.Low => "Baja",
-                    _ => "Desconocida"
-                };
-                var priorityClass = task.Priority switch
-                {
-                    TaskPriority.High => "priority-high",
-                    TaskPriority.Medium => "priority-medium",
-                    TaskPriority.Low => "priority-low",
-                    _ => ""
-                };
                 <tr>
                     <td><a asp-action="Details" asp-route-id="@task.Id" class="project-name">@task.Title</a></td>
                     <td>@task.ProjectName</td>
-                    <td><span class="status-badge @statusClass">@statusLabel</span></td>
-                    <td><span class="priority-label @priorityClass">@priorityLabel</span></td>
+                    <td><span class="status-badge @task.Status.CssClass()">@task.Status.DisplayName()</span></td>
+                    <td><span class="priority-label @task.Priority.CssClass()">@task.Priority.DisplayName()</span></td>
                     <td>
                         @if (task.TagNames.Count == 0)
                         {

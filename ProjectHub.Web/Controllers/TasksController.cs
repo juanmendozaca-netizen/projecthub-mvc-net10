@@ -2,8 +2,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.RateLimiting;
 using ProjectHub.Web.Models.DTOs.Tasks;
 using ProjectHub.Web.Models.Entities;
+using ProjectHub.Web.Security;
 using ProjectHub.Web.Services.Tasks;
 
 namespace ProjectHub.Web.Controllers;
@@ -58,14 +60,16 @@ public class TasksController : Controller
     [HttpGet]
     public async Task<IActionResult> Create(int? projectId, CancellationToken cancellationToken)
     {
-        await PopulateFormOptionsAsync(null, projectId, null, cancellationToken);
+        await PopulateFormOptionsAsync(projectId, null, cancellationToken);
         return View(new TaskFormDto { ProjectId = projectId ?? 0 });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RequestLimits.TaskWrites)]
     public async Task<IActionResult> Create(TaskFormDto model, CancellationToken cancellationToken)
     {
+        await ValidateAssigneeAsync(model, cancellationToken);
         if (ModelState.IsValid)
         {
             var taskId = await _taskService.CreateAsync(model, CurrentUserId, cancellationToken);
@@ -77,7 +81,7 @@ public class TasksController : Controller
             ModelState.AddModelError(string.Empty, "El proyecto, el responsable o alguna etiqueta seleccionada no está disponible.");
         }
 
-        await PopulateFormOptionsAsync(model.AssigneeId, model.ProjectId, model.SelectedTagIds, cancellationToken);
+        await PopulateFormOptionsAsync(model.ProjectId, model.SelectedTagIds, cancellationToken);
         return View(model);
     }
 
@@ -97,18 +101,20 @@ public class TasksController : Controller
             return NotFound();
         }
 
-        await PopulateFormOptionsAsync(task.AssigneeId, task.ProjectId, task.SelectedTagIds, cancellationToken);
+        await PopulateFormOptionsAsync(task.ProjectId, task.SelectedTagIds, cancellationToken);
         ViewData["TaskId"] = id;
         return View(task);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RequestLimits.TaskWrites)]
     public async Task<IActionResult> Edit(
         int id,
-        [Bind("ProjectId,Title,Description,StartDate,DueDate,Status,Priority,AssigneeId,SelectedTagIds")] TaskFormDto model,
+        [Bind("ProjectId,Title,Description,StartDate,DueDate,Status,Priority,AssigneeEmail,SelectedTagIds")] TaskFormDto model,
         CancellationToken cancellationToken)
     {
+        await ValidateAssigneeAsync(model, cancellationToken);
         if (ModelState.IsValid)
         {
             var updated = await _taskService.UpdateAsync(id, model, CurrentUserId, cancellationToken);
@@ -120,7 +126,7 @@ public class TasksController : Controller
             ModelState.AddModelError(string.Empty, "El proyecto, el responsable o alguna etiqueta seleccionada no está disponible.");
         }
 
-        await PopulateFormOptionsAsync(model.AssigneeId, model.ProjectId, model.SelectedTagIds, cancellationToken);
+        await PopulateFormOptionsAsync(model.ProjectId, model.SelectedTagIds, cancellationToken);
         ViewData["TaskId"] = id;
         return View(model);
     }
@@ -129,16 +135,17 @@ public class TasksController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateStatus(
         int id,
-        ProjectTaskStatus status,
+        ProjectTaskStatus? status,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
-        if (!Enum.IsDefined(status))
+        // Sin "?" un estado ausente o inválido se convertiría en "Pendiente".
+        if (!ModelState.IsValid || status is null || !Enum.IsDefined(status.Value))
         {
             return BadRequest();
         }
 
-        var updated = await _taskService.UpdateStatusAsync(id, CurrentUserId, status, cancellationToken);
+        var updated = await _taskService.UpdateStatusAsync(id, CurrentUserId, status.Value, cancellationToken);
         if (!updated)
         {
             return NotFound();
@@ -175,15 +182,22 @@ public class TasksController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    private async Task ValidateAssigneeAsync(TaskFormDto model, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(model.AssigneeEmail)
+            && !await _taskService.AssigneeExistsAsync(model.AssigneeEmail, cancellationToken))
+        {
+            ModelState.AddModelError(nameof(TaskFormDto.AssigneeEmail), "No hay ningún usuario registrado con ese correo.");
+        }
+    }
+
     private async Task PopulateFormOptionsAsync(
-        string? selectedAssigneeId,
         int? selectedProjectId,
         IEnumerable<int>? selectedTagIds,
         CancellationToken cancellationToken)
     {
         var options = await _taskService.GetFormOptionsAsync(CurrentUserId, cancellationToken);
         ViewBag.ProjectOptions = new SelectList(options.Projects, "Value", "Text", selectedProjectId?.ToString());
-        ViewBag.AssigneeOptions = new SelectList(options.Users, "Value", "Text", selectedAssigneeId);
         ViewBag.TagOptions = new MultiSelectList(options.Tags, "Value", "Text", selectedTagIds?.Select(id => id.ToString()));
     }
 }

@@ -4,7 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - ProjectHub</title>
-    <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/ProjectHub.Web.styles.css" asp-append-version="true" />
@@ -38,7 +37,7 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Tags" asp-action="Index">Etiquetas</a>
                             </li>
-                            @if (User.IsInRole("Administrador"))
+                            @if (User.IsInRole(ApplicationRoles.Administrator))
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-controller="Administration" asp-action="Users">Administración</a>

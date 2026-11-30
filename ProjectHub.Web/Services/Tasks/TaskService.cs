@@ -127,16 +127,6 @@ public class TaskService : ITaskService
             })
             .ToListAsync(cancellationToken);
 
-        var users = await _dbContext.Users
-            .AsNoTracking()
-            .OrderBy(user => user.UserName)
-            .Select(user => new SelectOptionDto
-            {
-                Value = user.Id,
-                Text = user.UserName ?? user.Email ?? "Usuario"
-            })
-            .ToListAsync(cancellationToken);
-
         var tags = await _dbContext.Tags
             .AsNoTracking()
             .Where(tag => tag.OwnerId == ownerId)
@@ -148,8 +138,12 @@ public class TaskService : ITaskService
             })
             .ToListAsync(cancellationToken);
 
-        users.Insert(0, new SelectOptionDto { Value = string.Empty, Text = "Sin asignar" });
-        return new TaskFormOptionsDto { Projects = projects, Users = users, Tags = tags };
+        return new TaskFormOptionsDto { Projects = projects, Tags = tags };
+    }
+
+    public async Task<bool> AssigneeExistsAsync(string assigneeEmail, CancellationToken cancellationToken = default)
+    {
+        return await FindUserIdByEmailAsync(assigneeEmail, cancellationToken) is not null;
     }
 
     public async Task<int?> CreateAsync(
@@ -162,10 +156,16 @@ public class TaskService : ITaskService
             return null;
         }
 
+        var (assigneeFound, assigneeId) = await ResolveAssigneeAsync(model.AssigneeEmail, cancellationToken);
+        if (!assigneeFound)
+        {
+            return null;
+        }
+
         var task = _mapper.Map<TaskItem>(model);
-        task.AssigneeId = NormalizeAssigneeId(model.AssigneeId);
+        task.AssigneeId = assigneeId;
         task.CompletedAtUtc = task.Status == ProjectTaskStatus.Completed ? DateTimeOffset.UtcNow : null;
-        task.TaskTags = BuildTaskTags(model.SelectedTagIds);
+        task.TaskTags = BuildTaskTags(model.SelectedTagIds ?? []);
 
         _dbContext.Tasks.Add(task);
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -192,12 +192,18 @@ public class TaskService : ITaskService
             return false;
         }
 
+        var (assigneeFound, assigneeId) = await ResolveAssigneeAsync(model.AssigneeEmail, cancellationToken);
+        if (!assigneeFound)
+        {
+            return false;
+        }
+
         _mapper.Map(model, task);
-        task.AssigneeId = NormalizeAssigneeId(model.AssigneeId);
+        task.AssigneeId = assigneeId;
         task.CompletedAtUtc = task.Status == ProjectTaskStatus.Completed
             ? task.CompletedAtUtc ?? DateTimeOffset.UtcNow
             : null;
-        var selectedTagIds = model.SelectedTagIds.ToHashSet();
+        var selectedTagIds = (model.SelectedTagIds ?? []).ToHashSet();
         var removedTaskTags = task.TaskTags
             .Where(taskTag => !selectedTagIds.Contains(taskTag.TagId))
             .ToList();
@@ -239,7 +245,9 @@ public class TaskService : ITaskService
         }
 
         task.Status = status;
-        task.CompletedAtUtc = status == ProjectTaskStatus.Completed ? DateTimeOffset.UtcNow : null;
+        task.CompletedAtUtc = status == ProjectTaskStatus.Completed
+            ? task.CompletedAtUtc ?? DateTimeOffset.UtcNow
+            : null;
         await _dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -275,14 +283,7 @@ public class TaskService : ITaskService
             return false;
         }
 
-        var assigneeId = NormalizeAssigneeId(model.AssigneeId);
-        if (assigneeId is not null && !await _dbContext.Users
-            .AnyAsync(user => user.Id == assigneeId, cancellationToken))
-        {
-            return false;
-        }
-
-        var selectedTagIds = model.SelectedTagIds.Distinct().ToArray();
+        var selectedTagIds = (model.SelectedTagIds ?? []).Distinct().ToArray();
         if (selectedTagIds.Length == 0)
         {
             return true;
@@ -301,8 +302,28 @@ public class TaskService : ITaskService
             .ToList();
     }
 
-    private static string? NormalizeAssigneeId(string? assigneeId)
+    // Un correo vacío significa "sin asignar"; uno escrito debe pertenecer a un usuario registrado.
+    private async Task<(bool Found, string? UserId)> ResolveAssigneeAsync(
+        string? assigneeEmail,
+        CancellationToken cancellationToken)
     {
-        return string.IsNullOrWhiteSpace(assigneeId) ? null : assigneeId;
+        if (string.IsNullOrWhiteSpace(assigneeEmail))
+        {
+            return (true, null);
+        }
+
+        var userId = await FindUserIdByEmailAsync(assigneeEmail, cancellationToken);
+        return (userId is not null, userId);
+    }
+
+    private Task<string?> FindUserIdByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        // Misma normalización que usa Identity por defecto (UpperInvariantLookupNormalizer).
+        var normalizedEmail = email.Trim().Normalize().ToUpperInvariant();
+        return _dbContext.Users
+            .AsNoTracking()
+            .Where(user => user.NormalizedEmail == normalizedEmail)
+            .Select(user => (string?)user.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

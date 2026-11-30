@@ -1,0 +1,19 @@
+@model int
+
+@{
+    var (title, message) = Model switch
+    {
+        400 => ("Solicitud no válida", "No se pudo procesar la solicitud. Vuelve a cargar la página e inténtalo de nuevo."),
+        404 => ("Página no encontrada", "La página no existe o no tienes acceso a ella."),
+        429 => ("Demasiados intentos", "Has hecho demasiadas solicitudes seguidas. Espera un minuto e inténtalo de nuevo."),
+        _ => ("No se pudo completar la solicitud", "Inténtalo de nuevo más tarde.")
+    };
+    ViewData["Title"] = title;
+}
+
+<div class="surface-card form-card mt-4">
+    <p class="eyebrow">Error @Model</p>
+    <h1>@title</h1>
+    <p class="text-secondary">@message</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Volver al inicio</a>
+</div>

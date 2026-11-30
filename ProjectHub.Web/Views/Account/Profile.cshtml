@@ -35,7 +35,8 @@
         </div>
         <div class="mb-3">
             <label asp-for="NewPassword" class="form-label"></label>
-            <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+            <input asp-for="NewPassword" class="form-control" autocomplete="new-password" aria-describedby="password-rules" />
+            <div id="password-rules" class="form-text">@PasswordRules.Description</div>
             <span asp-validation-for="NewPassword" class="text-danger"></span>
         </div>
         <div class="mb-3">

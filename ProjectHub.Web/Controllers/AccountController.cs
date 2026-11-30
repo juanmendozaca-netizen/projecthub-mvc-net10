@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using ProjectHub.Web.Data;
 using ProjectHub.Web.Models;
@@ -13,15 +14,18 @@ public class AccountController : Controller
     private readonly SignInManager<IdentityUser> _signInManager;
     private readonly UserManager<IdentityUser> _userManager;
     private readonly ApplicationDbContext _dbContext;
+    private readonly ILogger<AccountController> _logger;
 
     public AccountController(
         SignInManager<IdentityUser> signInManager,
         UserManager<IdentityUser> userManager,
-        ApplicationDbContext dbContext)
+        ApplicationDbContext dbContext,
+        ILogger<AccountController> logger)
     {
         _signInManager = signInManager;
         _userManager = userManager;
         _dbContext = dbContext;
+        _logger = logger;
     }
 
     [AllowAnonymous]
@@ -34,6 +38,7 @@ public class AccountController : Controller
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RequestLimits.Authentication)]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
         if (!ModelState.IsValid)
@@ -54,10 +59,12 @@ public class AccountController : Controller
 
         if (result.IsLockedOut)
         {
+            _logger.LogWarning("Inicio de sesión rechazado: cuenta bloqueada.");
             ModelState.AddModelError(string.Empty, "La cuenta está bloqueada. Inténtalo más tarde.");
         }
         else
         {
+            _logger.LogInformation("Inicio de sesión rechazado: credenciales no válidas.");
             ModelState.AddModelError(string.Empty, "Correo o contraseña no válidos.");
         }
 
@@ -74,6 +81,7 @@ public class AccountController : Controller
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RequestLimits.Authentication)]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
         if (!ModelState.IsValid)
@@ -81,30 +89,14 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var user = new IdentityUser
+        var (user, registrationResult) = await CreateUserWithDefaultRoleAsync(model.Email, model.Password);
+        if (!registrationResult.Succeeded)
         {
-            UserName = model.Email,
-            Email = model.Email
-        };
-
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
-
-        var creationResult = await _userManager.CreateAsync(user, model.Password);
-        if (!creationResult.Succeeded)
-        {
-            AddIdentityErrors(creationResult);
+            AddIdentityErrors(registrationResult);
             return View(model);
         }
 
-        var roleResult = await _userManager.AddToRoleAsync(user, ApplicationRoles.User);
-        if (!roleResult.Succeeded)
-        {
-            await transaction.RollbackAsync();
-            AddIdentityErrors(roleResult);
-            return View(model);
-        }
-
-        await transaction.CommitAsync();
+        _logger.LogInformation("Nueva cuenta registrada: {UserId}.", user.Id);
         await _signInManager.SignInAsync(user, isPersistent: false);
         return RedirectToLocal(model.ReturnUrl);
     }
@@ -134,6 +126,7 @@ public class AccountController : Controller
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RequestLimits.Authentication)]
     public async Task<IActionResult> Profile(ProfileViewModel model)
     {
         var user = await _userManager.GetUserAsync(User);
@@ -156,6 +149,7 @@ public class AccountController : Controller
         }
 
         await _signInManager.RefreshSignInAsync(user);
+        _logger.LogInformation("El usuario {UserId} cambió su contraseña.", user.Id);
         TempData["ProfileSuccess"] = "La contraseña se actualizó correctamente.";
         return RedirectToAction(nameof(Profile));
     }
@@ -165,6 +159,33 @@ public class AccountController : Controller
     public IActionResult AccessDenied()
     {
         return View();
+    }
+
+    // El usuario y su rol se guardan juntos o no se guarda nada.
+    private Task<(IdentityUser User, IdentityResult Result)> CreateUserWithDefaultRoleAsync(string email, string password)
+    {
+        // Con reintentos de conexión activados, la transacción debe poder repetirse desde cero.
+        return _dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            _dbContext.ChangeTracker.Clear();
+            var user = new IdentityUser { UserName = email, Email = email };
+
+            // Si no se llega a confirmar, la transacción se revierte al liberarse.
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+            var result = await _userManager.CreateAsync(user, password);
+            if (result.Succeeded)
+            {
+                result = await _userManager.AddToRoleAsync(user, ApplicationRoles.User);
+            }
+
+            if (result.Succeeded)
+            {
+                await transaction.CommitAsync();
+            }
+
+            return (user, result);
+        });
     }
 
     private IActionResult RedirectToLocal(string? returnUrl)

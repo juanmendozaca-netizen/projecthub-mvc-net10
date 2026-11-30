@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Xunit;
 using ProjectHub.Web.Models.Entities;
 using ProjectHub.Web.Services.Dashboard;
+using ProjectHub.Web.Time;
 
 namespace ProjectHub.Tests.Services;
 
@@ -11,7 +12,7 @@ public class DashboardServiceTests
     public async Task GetForOwnerAsync_CountsOverdueTasksExcludesCompletedAndOrdersUpcomingTasks()
     {
         using var fixture = new ServiceTestFixture();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = AppClock.Today;
         fixture.DbContext.Projects.Add(new Project
         {
             Name = "Proyecto propio",

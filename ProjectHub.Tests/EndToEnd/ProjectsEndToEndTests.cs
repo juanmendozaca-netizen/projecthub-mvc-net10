@@ -78,11 +78,16 @@ public class ProjectsEndToEndTests
         using var editResponse = await otherClient.GetAsync(detailsPath.Replace("Details", "Edit", StringComparison.Ordinal));
         using var deleteResponse = await otherClient.GetAsync(detailsPath.Replace("Details", "Delete", StringComparison.Ordinal));
         using var listResponse = await otherClient.GetAsync("/Projects");
+        using var ownerListResponse = await ownerClient.GetAsync("/Projects");
 
         Assert.Equal(HttpStatusCode.NotFound, detailsResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, editResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, deleteResponse.StatusCode);
+        // La lista debe cargar: una página de error tampoco contendría el nombre del proyecto.
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
         Assert.DoesNotContain("Proyecto privado", await listResponse.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, ownerListResponse.StatusCode);
+        Assert.Contains("Proyecto privado", await ownerListResponse.Content.ReadAsStringAsync());
     }
 
     private static async Task RegisterAndSignInAsync(HttpClient client, string email)

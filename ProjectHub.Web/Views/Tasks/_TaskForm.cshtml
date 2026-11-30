@@ -42,9 +42,10 @@
     </div>
 </div>
 <div class="mb-3">
-    <label asp-for="AssigneeId" class="form-label"></label>
-    <select asp-for="AssigneeId" asp-items="ViewBag.AssigneeOptions" class="form-select"></select>
-    <span asp-validation-for="AssigneeId" class="text-danger"></span>
+    <label asp-for="AssigneeEmail" class="form-label"></label>
+    <input asp-for="AssigneeEmail" class="form-control" autocomplete="off" placeholder="nombre@ejemplo.com" />
+    <div class="form-text">Escribe el correo exacto de un usuario registrado. Déjalo vacío para no asignar la tarea.</div>
+    <span asp-validation-for="AssigneeEmail" class="text-danger"></span>
 </div>
 <div class="mb-3">
     <label asp-for="SelectedTagIds" class="form-label"></label>

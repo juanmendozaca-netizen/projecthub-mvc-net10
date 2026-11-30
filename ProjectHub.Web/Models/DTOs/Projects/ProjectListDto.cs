@@ -20,5 +20,5 @@ public class ProjectListDto
 
     public int CompletedTaskCount { get; set; }
 
-    public int ProgressPercentage { get; set; }
+    public int ProgressPercentage => ProgressCalculator.Percentage(CompletedTaskCount, TaskCount);
 }

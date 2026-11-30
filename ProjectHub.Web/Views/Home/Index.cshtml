@@ -65,8 +65,8 @@ else
             <div class="surface-card dashboard-panel">
                 <h2 class="h5 mb-3">Progreso de tareas</h2>
                 <div class="d-flex justify-content-between mb-2"><span>Completadas</span><strong>@Model.CompletedTasks de @Model.TotalTasks</strong></div>
-                <div class="progress" role="progressbar" aria-label="Progreso de tareas completadas" aria-valuenow="@(Model.TotalTasks == 0 ? 0 : Model.CompletedTasks * 100 / Model.TotalTasks)" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar" style="width: @(Model.TotalTasks == 0 ? 0 : Model.CompletedTasks * 100 / Model.TotalTasks)%"></div>
+                <div class="progress" role="progressbar" aria-label="Progreso de tareas completadas" aria-valuenow="@Model.CompletedPercentage" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: @Model.CompletedPercentage%"></div>
                 </div>
                 <div class="d-flex gap-2 mt-4">
                     <a asp-controller="Projects" asp-action="Index" class="btn btn-outline-secondary">Mis proyectos</a>
@@ -103,13 +103,7 @@ else
                             </div>
                             <div class="d-flex justify-content-between mt-2 small text-secondary">
                                 <span>@project.ProgressPercentage% completado</span>
-                                <span>@(project.Status switch
-                                {
-                                    ProjectStatus.Active => "Activo",
-                                    ProjectStatus.Completed => "Completado",
-                                    ProjectStatus.Archived => "Archivado",
-                                    _ => "Desconocido"
-                                })</span>
+                                <span>@project.Status.DisplayName()</span>
                             </div>
                         </article>
                     </div>

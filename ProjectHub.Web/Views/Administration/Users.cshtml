@@ -40,8 +40,10 @@
                         <form asp-action="UpdateRole" method="post" class="role-assignment d-flex flex-wrap gap-2">
                             <input type="hidden" name="UserId" value="@user.Id" />
                             <select name="Role" class="form-select form-select-sm" aria-label="Nuevo rol para @user.Email">
-                                <option value="Usuario" selected="@(user.Role == "Usuario" ? "selected" : null)">Usuario</option>
-                                <option value="Administrador" selected="@(user.Role == "Administrador" ? "selected" : null)">Administrador</option>
+                                @foreach (var role in new[] { ApplicationRoles.User, ApplicationRoles.Administrator })
+                                {
+                                    <option value="@role" selected="@(user.Role == role ? "selected" : null)">@role</option>
+                                }
                             </select>
                             <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
                         </form>

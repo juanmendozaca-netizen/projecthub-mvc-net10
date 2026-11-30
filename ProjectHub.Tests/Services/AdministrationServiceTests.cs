@@ -57,7 +57,7 @@ public class AdministrationServiceTests
         await userManager.AddToRoleAsync(actingAdministrator, ApplicationRoles.Administrator);
 
         var failingUserManager = new FailingAddRoleUserManager(userStore);
-        var service = new AdministrationService(dbContext, failingUserManager);
+        var service = new AdministrationService(dbContext, failingUserManager, NullLogger<AdministrationService>.Instance);
         var updated = await service.UpdateUserRoleAsync(
             actingAdministrator.Id,
             new UpdateUserRoleDto { UserId = target.Id, Role = ApplicationRoles.User });

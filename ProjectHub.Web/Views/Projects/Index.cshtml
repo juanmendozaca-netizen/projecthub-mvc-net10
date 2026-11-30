@@ -16,11 +16,11 @@
 
 <form asp-action="Index" method="get" class="surface-card filter-bar mb-4">
     <div class="row g-3 align-items-end">
-        <div class="col-md-6">
+        <div class="col-md-5">
             <label for="searchTerm" class="form-label">Buscar</label>
             <input id="searchTerm" name="searchTerm" value="@ViewData["SearchTerm"]" class="form-control" placeholder="Nombre del proyecto" />
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <label for="status" class="form-label">Estado</label>
             <select id="status" name="status" class="form-select">
                 <option value="">Todos los estados</option>
@@ -30,7 +30,7 @@
                 }
             </select>
         </div>
-        <div class="col-md-2 d-flex gap-2">
+        <div class="col-md-4 d-flex gap-2">
             <button type="submit" class="btn btn-primary flex-grow-1">Filtrar</button>
             <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
         </div>
@@ -61,26 +61,12 @@ else
             <tbody>
                 @foreach (var project in Model)
                 {
-                    var statusLabel = project.Status switch
-                    {
-                        ProjectStatus.Active => "Activo",
-                        ProjectStatus.Completed => "Completado",
-                        ProjectStatus.Archived => "Archivado",
-                        _ => "Desconocido"
-                    };
-                    var statusClass = project.Status switch
-                    {
-                        ProjectStatus.Active => "status-info",
-                        ProjectStatus.Completed => "status-success",
-                        ProjectStatus.Archived => "status-neutral",
-                        _ => "status-neutral"
-                    };
                     <tr>
                         <td>
                             <a asp-action="Details" asp-route-id="@project.Id" class="project-name">@project.Name</a>
                             <div class="small text-secondary">@project.TaskCount tareas</div>
                         </td>
-                        <td><span class="status-badge @statusClass">@statusLabel</span></td>
+                        <td><span class="status-badge @project.Status.CssClass()">@project.Status.DisplayName()</span></td>
                         <td>@(project.DueDate?.ToString("dd/MM/yyyy") ?? "Sin fecha")</td>
                         <td class="project-progress-cell">
                             <div class="d-flex justify-content-between small mb-1">

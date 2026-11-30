@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ProjectHub.Web.Security;
 
 namespace ProjectHub.Web.Models;
 
@@ -9,7 +10,7 @@ public class RegisterViewModel
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "La contraseña es obligatoria.")]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "La contraseña debe tener al menos {2} caracteres.")]
+    [StringLength(PasswordRules.MaximumLength, MinimumLength = PasswordRules.MinimumLength, ErrorMessage = "La contraseña debe tener entre {2} y {1} caracteres.")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 

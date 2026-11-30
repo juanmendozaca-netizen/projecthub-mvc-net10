@@ -60,10 +60,17 @@ html {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: var(--ph-background);
   color: var(--ph-text);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* El contenido ocupa el alto sobrante para que el pie quede abajo sin taparlo. */
+body > .container {
+  flex: 1 0 auto;
 }
 
 main {
@@ -300,6 +307,8 @@ main {
 
 .table-responsive {
   border-radius: 0.9rem;
+  /* Contiene el texto oculto de la cabecera; si no, ensancha toda la página en pantallas pequeñas. */
+  position: relative;
 }
 
 .table-responsive > .table {

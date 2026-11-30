@@ -18,6 +18,8 @@ public class DashboardDto
 
     public int OverdueTasks { get; set; }
 
+    public int CompletedPercentage => ProgressCalculator.Percentage(CompletedTasks, TotalTasks);
+
     public IReadOnlyList<DashboardProjectDto> Projects { get; set; } = [];
 
     public IReadOnlyList<UpcomingTaskDto> UpcomingTasks { get; set; } = [];
@@ -35,7 +37,7 @@ public class DashboardProjectDto
 
     public int CompletedTaskCount { get; set; }
 
-    public int ProgressPercentage => TaskCount == 0 ? 0 : CompletedTaskCount * 100 / TaskCount;
+    public int ProgressPercentage => ProgressCalculator.Percentage(CompletedTaskCount, TaskCount);
 }
 
 public class UpcomingTaskDto

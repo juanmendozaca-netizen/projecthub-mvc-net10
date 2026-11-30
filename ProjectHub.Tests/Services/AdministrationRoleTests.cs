@@ -48,7 +48,7 @@ public class AdministrationRoleTests
         var administrator = new IdentityUser { UserName = "admin@example.com", Email = "admin@example.com" };
         await userManager.CreateAsync(administrator);
         await userManager.AddToRoleAsync(administrator, ApplicationRoles.Administrator);
-        var service = new AdministrationService(dbContext, userManager);
+        var service = new AdministrationService(dbContext, userManager, NullLogger<AdministrationService>.Instance);
 
         var updated = await service.UpdateUserRoleAsync(
             "another-admin",

@@ -2,20 +2,6 @@
 
 @{
     ViewData["Title"] = "Detalle del proyecto";
-    var statusLabel = Model.Status switch
-    {
-        ProjectStatus.Active => "Activo",
-        ProjectStatus.Completed => "Completado",
-        ProjectStatus.Archived => "Archivado",
-        _ => "Desconocido"
-    };
-    var statusClass = Model.Status switch
-    {
-        ProjectStatus.Active => "status-info",
-        ProjectStatus.Completed => "status-success",
-        ProjectStatus.Archived => "status-neutral",
-        _ => "status-neutral"
-    };
 }
 
 <div class="page-heading">
@@ -32,7 +18,7 @@
 <div class="surface-card project-detail-card">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>
-            <span class="status-badge @statusClass">@statusLabel</span>
+            <span class="status-badge @Model.Status.CssClass()">@Model.Status.DisplayName()</span>
             <p class="text-secondary mt-3 mb-0">@(string.IsNullOrWhiteSpace(Model.Description) ? "Sin descripción." : Model.Description)</p>
         </div>
         <div class="text-end">

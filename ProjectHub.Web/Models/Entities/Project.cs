@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
+using ProjectHub.Web.Time;
 
 namespace ProjectHub.Web.Models.Entities;
 
@@ -14,7 +15,7 @@ public class Project
     public string? Description { get; set; }
 
     [DataType(DataType.Date)]
-    public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    public DateOnly StartDate { get; set; } = AppClock.Today;
 
     [DataType(DataType.Date)]
     public DateOnly? DueDate { get; set; }

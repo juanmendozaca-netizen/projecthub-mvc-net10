@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ProjectHub.Web.Security;
 
 namespace ProjectHub.Web.Models;
 
@@ -13,7 +14,7 @@ public class ProfileViewModel
     public string CurrentPassword { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "La nueva contraseña es obligatoria.")]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "La contraseña debe tener al menos {2} caracteres.")]
+    [StringLength(PasswordRules.MaximumLength, MinimumLength = PasswordRules.MinimumLength, ErrorMessage = "La contraseña debe tener entre {2} y {1} caracteres.")]
     [DataType(DataType.Password)]
     [Display(Name = "Nueva contraseña")]
     public string NewPassword { get; set; } = string.Empty;

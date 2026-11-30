@@ -1,4 +1,5 @@
 using ProjectHub.Web.Models.Entities;
+using ProjectHub.Web.Time;
 
 namespace ProjectHub.Web.Models.DTOs.Tasks;
 
@@ -29,6 +30,6 @@ public class TaskListDto
     public List<string> TagNames { get; set; } = [];
 
     public bool IsOverdue => DueDate.HasValue
-        && DueDate.Value < DateOnly.FromDateTime(DateTime.UtcNow)
+        && DueDate.Value < AppClock.Today
         && Status != ProjectTaskStatus.Completed;
 }

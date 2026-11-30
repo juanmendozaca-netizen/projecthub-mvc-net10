@@ -17,6 +17,8 @@ public class TaskMappingProfile : Profile
                 options => options.MapFrom(source => source.TaskTags.Select(taskTag => taskTag.Tag.Name).ToList()));
 
         CreateMap<TaskItem, TaskFormDto>()
+            .ForMember(destination => destination.AssigneeEmail,
+                options => options.MapFrom(source => source.Assignee == null ? null : source.Assignee.Email))
             .ForMember(destination => destination.SelectedTagIds,
                 options => options.MapFrom(source => source.TaskTags.Select(taskTag => taskTag.TagId).ToList()));
 
@@ -24,6 +26,7 @@ public class TaskMappingProfile : Profile
             .ForMember(destination => destination.Id, options => options.Ignore())
             .ForMember(destination => destination.Project, options => options.Ignore())
             .ForMember(destination => destination.Assignee, options => options.Ignore())
+            .ForMember(destination => destination.AssigneeId, options => options.Ignore())
             .ForMember(destination => destination.TaskTags, options => options.Ignore())
             .ForMember(destination => destination.CreatedAtUtc, options => options.Ignore())
             .ForMember(destination => destination.CompletedAtUtc, options => options.Ignore());

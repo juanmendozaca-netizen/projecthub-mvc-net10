@@ -25,6 +25,8 @@ public interface ITaskService
 
     Task<TaskFormOptionsDto> GetFormOptionsAsync(string ownerId, CancellationToken cancellationToken = default);
 
+    Task<bool> AssigneeExistsAsync(string assigneeEmail, CancellationToken cancellationToken = default);
+
     Task<int?> CreateAsync(TaskFormDto model, string ownerId, CancellationToken cancellationToken = default);
 
     Task<bool> UpdateAsync(int taskId, TaskFormDto model, string ownerId, CancellationToken cancellationToken = default);

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ProjectHub.Web.Data;
 using ProjectHub.Web.Models.DTOs.Dashboard;
 using ProjectHub.Web.Models.Entities;
+using ProjectHub.Web.Time;
 
 namespace ProjectHub.Web.Services.Dashboard;
 
@@ -22,7 +23,7 @@ public class DashboardService : IDashboardService
         var tasks = _dbContext.Tasks
             .AsNoTracking()
             .Where(task => task.Project.OwnerId == ownerId);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = AppClock.Today;
 
         var result = new DashboardDto
         {

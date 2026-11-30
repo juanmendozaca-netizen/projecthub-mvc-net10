@@ -1,4 +1,5 @@
 using Xunit;
+using Microsoft.AspNetCore.Identity;
 using ProjectHub.Web.Models.DTOs.Tasks;
 using ProjectHub.Web.Models.Entities;
 using ProjectHub.Web.Services.Tasks;
@@ -217,5 +218,86 @@ public class TaskServiceTests
         Assert.NotNull(createdId);
         var taskTag = Assert.Single(fixture.DbContext.TaskTags);
         Assert.Equal(tagId, taskTag.TagId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WithNullTagSelectionRemovesAllTags()
+    {
+        using var fixture = new ServiceTestFixture();
+        var task = new TaskItem
+        {
+            Title = "Con etiqueta",
+            TaskTags = [new TaskTag { Tag = new Tag { Name = "Backend", OwnerId = "owner-1" } }]
+        };
+        fixture.DbContext.Projects.Add(new Project { Name = "Propio", OwnerId = "owner-1", Tasks = [task] });
+        await fixture.DbContext.SaveChangesAsync();
+        var service = new TaskService(fixture.DbContext, fixture.Mapper);
+
+        var updated = await service.UpdateAsync(
+            task.Id,
+            new TaskFormDto { ProjectId = task.ProjectId, Title = "Sin etiqueta", SelectedTagIds = null },
+            "owner-1");
+
+        Assert.True(updated);
+        Assert.Empty(fixture.DbContext.TaskTags);
+    }
+
+    [Fact]
+    public async Task CreateAsync_AssignsByEmailIgnoringCaseAndSpaces()
+    {
+        using var fixture = new ServiceTestFixture();
+        fixture.DbContext.Users.Add(new IdentityUser
+        {
+            Id = "assignee-1",
+            Email = "persona@example.com",
+            NormalizedEmail = "PERSONA@EXAMPLE.COM"
+        });
+        var project = new Project { Name = "Propio", OwnerId = "owner-1" };
+        fixture.DbContext.Projects.Add(project);
+        await fixture.DbContext.SaveChangesAsync();
+        var service = new TaskService(fixture.DbContext, fixture.Mapper);
+
+        var createdId = await service.CreateAsync(
+            new TaskFormDto { ProjectId = project.Id, Title = "Asignada", AssigneeEmail = "  Persona@Example.com " },
+            "owner-1");
+
+        Assert.NotNull(createdId);
+        Assert.Equal("assignee-1", fixture.DbContext.Tasks.Single().AssigneeId);
+        var editForm = await service.GetForEditAsync(createdId.Value, "owner-1");
+        Assert.Equal("persona@example.com", editForm?.AssigneeEmail);
+    }
+
+    [Fact]
+    public async Task CreateAsync_RejectsEmailThatIsNotRegistered()
+    {
+        using var fixture = new ServiceTestFixture();
+        var project = new Project { Name = "Propio", OwnerId = "owner-1" };
+        fixture.DbContext.Projects.Add(project);
+        await fixture.DbContext.SaveChangesAsync();
+        var service = new TaskService(fixture.DbContext, fixture.Mapper);
+
+        var createdId = await service.CreateAsync(
+            new TaskFormDto { ProjectId = project.Id, Title = "Inválida", AssigneeEmail = "nadie@example.com" },
+            "owner-1");
+
+        Assert.Null(createdId);
+        Assert.Empty(fixture.DbContext.Tasks);
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_KeepsOriginalCompletionDateUntilTaskIsReopened()
+    {
+        using var fixture = new ServiceTestFixture();
+        var completedAt = new DateTimeOffset(2026, 1, 15, 10, 0, 0, TimeSpan.Zero);
+        var task = new TaskItem { Title = "Terminada", Status = ProjectTaskStatus.Completed, CompletedAtUtc = completedAt };
+        fixture.DbContext.Projects.Add(new Project { Name = "Propio", OwnerId = "owner-1", Tasks = [task] });
+        await fixture.DbContext.SaveChangesAsync();
+        var service = new TaskService(fixture.DbContext, fixture.Mapper);
+
+        await service.UpdateStatusAsync(task.Id, "owner-1", ProjectTaskStatus.Completed);
+        Assert.Equal(completedAt, task.CompletedAtUtc);
+
+        await service.UpdateStatusAsync(task.Id, "owner-1", ProjectTaskStatus.InProgress);
+        Assert.Null(task.CompletedAtUtc);
     }
 }

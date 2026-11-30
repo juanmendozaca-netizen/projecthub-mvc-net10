@@ -16,8 +16,9 @@
                 <span asp-validation-for="Email" class="text-danger"></span>
             </div>
             <div class="form-floating mb-3">
-                <input asp-for="Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Contraseña" />
+                <input asp-for="Password" class="form-control" autocomplete="new-password" aria-required="true" aria-describedby="password-rules" placeholder="Contraseña" />
                 <label asp-for="Password">Contraseña</label>
+                <div id="password-rules" class="form-text">@PasswordRules.Description</div>
                 <span asp-validation-for="Password" class="text-danger"></span>
             </div>
             <div class="form-floating mb-3">

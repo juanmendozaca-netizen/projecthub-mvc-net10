@@ -4,7 +4,7 @@ namespace ProjectHub.Web.Models.DTOs.Administration;
 
 public class UpdateUserRoleDto
 {
-    [Required]
+    [Required(ErrorMessage = "Selecciona un usuario.")]
     public string UserId { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Selecciona un rol válido.")]

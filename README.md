@@ -11,10 +11,11 @@
 - Inicio y cierre de sesión con autenticación basada en cookies seguras.
 - Gestión de perfil de usuario con actualización de contraseña (`/Account/Profile`).
 - Control de acceso y vista de acceso denegado (`/Account/AccessDenied`).
+- Política de contraseñas: mínimo 6 caracteres con al menos una mayúscula, una minúscula, un número y un símbolo. Tras 5 intentos fallidos la cuenta se bloquea temporalmente.
 
 ### 1.2. Gestión de Roles y Administración
 - Sembrado automático al inicio de la aplicación (`IdentityRoleSeeder`) de los dos roles del sistema:
-  - **`Administrador`**: Acceso al módulo administrativo (`/Administration/Users`) para consultar usuarios registrados y gestionar sus roles, con reglas de negocio que impiden revocar el propio rol de administrador o dejar al sistema sin al menos un administrador activo.
+  - **`Administrador`**: Acceso al módulo administrativo (`/Administration/Users`) para consultar usuarios registrados y gestionar sus roles, con reglas de negocio que impiden revocar el propio rol de administrador o dejar al sistema sin al menos un administrador activo. Al cambiar el rol de un usuario, sus sesiones abiertas se invalidan de inmediato y debe volver a iniciar sesión.
   - **`Usuario`**: Gestión completa de sus propios proyectos, tareas, etiquetas y actualización de estado en las tareas que le hayan sido asignadas.
 
 ### 1.3. Gestión de Proyectos
@@ -24,7 +25,8 @@
 
 ### 1.4. Gestión de Tareas
 - CRUD completo de tareas asociadas a proyectos del usuario.
-- Asignación de responsables (`Assignee`), niveles de prioridad (`Baja`, `Media`, `Alta`, `Crítica`) y estados (`Pendiente`, `En progreso`, `Completada` con registro automático de `CompletedAtUtc`).
+- Asignación de responsables (`Assignee`) escribiendo el **correo exacto** de un usuario registrado (no se muestra la lista de usuarios); el campo vacío deja la tarea sin asignar.
+- Niveles de prioridad (`Baja`, `Media`, `Alta`) y estados (`Pendiente`, `En progreso`, `Completada` con registro automático de `CompletedAtUtc`).
 - Control de fechas de inicio y fechas límite (`StartDate` y `DueDate`).
 - Filtros combinados por proyecto, etiqueta, estado, prioridad y búsqueda por texto.
 - Bandeja dedicada **"Mis tareas"** (`/Tasks/MyAssigned`) para que cualquier usuario consulte las tareas asignadas a su cuenta y actualice su estado de avance.
@@ -60,7 +62,7 @@
 | **Frontend** | HTML5, CSS3, JavaScript, Bootstrap `5.3.3` y jQuery `3.7.1` |
 | **Consultas de Datos** | LINQ (Language Integrated Query) sobre EF Core |
 | **Pruebas Automatizadas** | xUnit `2.9.3`, EF Core InMemory y `Microsoft.AspNetCore.Mvc.Testing` (SQLite E2E) |
-| **Nube (Despliegue)** | Microsoft Azure (Azure App Service + Azure SQL Database) |
+| **Nube (Despliegue)** | Pendiente (previsto en Render, con SQL Server alojado en un servicio externo) |
 
 ---
 
@@ -94,7 +96,9 @@ ProjectHub/
 2. **DTOs y AutoMapper:** Los controladores y las vistas no exponen directamente las entidades de base de datos; trabajan con DTOs (`ProjectFormDto`, `ProjectListDto`, `TaskFormDto`, `TaskListDto`, `TagFormDto`, `DashboardDto`, etc.) transformados mediante AutoMapper.
 3. **Data Annotations:** Validaciones declarativas (`[Required]`, `[StringLength]`, `[Range]`, `[EmailAddress]`, `[Compare]`, `[EnumDataType]`) complementadas con validación cruzada de fechas (`DueDate >= StartDate`) mediante `IValidatableObject`.
 4. **Autenticación, Roles y Seguridad:** Protección de rutas mediante `[Authorize]` y `[Authorize(Roles = "Administrador")]`, tokens `[ValidateAntiForgeryToken]` en todos los formularios `POST`, y aislamiento estricto de datos por usuario (`OwnerId` / `AssigneeId`).
-5. **Variables de Entorno y Secretos:** Los archivos `appsettings.json` no contienen credenciales ni cadenas de conexión expuestas. Se utiliza **User Secrets** en desarrollo local y variables de entorno en Azure App Service.
+5. **Variables de Entorno y Secretos:** Los archivos `appsettings.json` no contienen credenciales ni cadenas de conexión expuestas. Se utiliza **User Secrets** en desarrollo local y variables de entorno en el servidor de despliegue (ver [Variables de entorno](#variables-de-entorno)).
+6. **Endurecimiento:** cabeceras de seguridad (CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), hosts permitidos y límite de peticiones por minuto: 20 por dirección IP en inicio de sesión, registro y cambio de contraseña, y 30 por usuario al crear o editar tareas. Si agregas scripts, ponlos en archivos de `wwwroot`: la CSP bloquea los scripts en línea.
+7. **Fechas, errores y registro:** "hoy" (fechas por defecto y tareas vencidas) se calcula en la zona horaria `America/Lima`; las marcas de tiempo se guardan en UTC. Las páginas 404, 400 y 429 se muestran en español. El log registra registros de cuenta, accesos rechazados, cambios de contraseña y de rol (con identificadores, sin correos ni contraseñas) y los fallos de base de datos al arrancar. La conexión a SQL Server reintenta ante fallos transitorios.
 
 ---
 
@@ -117,8 +121,24 @@ cd ProjectHub
 El proyecto lee la cadena `DefaultConnection` desde **User Secrets** para no subir contraseñas ni nombres de servidor locales a GitHub. Ejecuta este comando dentro de la carpeta del proyecto (ajustando `Server=` al nombre de tu instancia de SQL Server en SSMS 2022, por ejemplo `localhost`, `.\SQLEXPRESS` o `(localdb)\mssqllocaldb`):
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=ProjectHubDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True" --project ProjectHub.Web
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=ProjectHubDb;Trusted_Connection=True;TrustServerCertificate=True" --project ProjectHub.Web
 ```
+
+### Variables de entorno
+ASP.NET Core lee las variables de entorno automáticamente; en sus nombres, el doble guion bajo (`__`) equivale a `:`. En local no necesitas definirlas si usas User Secrets. Si defines una, tiene prioridad sobre User Secrets. El proyecto **no** lee archivos `.env`.
+
+| Variable | ¿Obligatoria? | Descripción |
+| :--- | :--- | :--- |
+| `ConnectionStrings__DefaultConnection` | Sí en el servidor | Cadena de conexión a SQL Server. En local equivale al User Secret del paso 2. |
+| `ASPNETCORE_ENVIRONMENT` | No | `Development` en local (lo define `launchSettings.json`). Si no se define, se asume `Production`, donde User Secrets no se carga. |
+| `AutoMapper__LicenseKey` | No | Clave de licencia de AutoMapper, solo si el equipo tiene una. |
+| `AllowedHosts` | Sí en el servidor | Dominios que acepta la aplicación, separados por `;`. Por defecto solo `localhost;127.0.0.1;[::1]`; sin configurar el dominio público, el servidor responde 400. |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | Recomendada detrás de un proxy | Con `true`, la aplicación recibe la IP y el protocolo reales del visitante. Sin ello, el límite por IP se compartiría entre todos los visitantes. Úsala solo si la aplicación está detrás de un proxy de confianza. |
+| `App__TimeZone` | No | Zona horaria para calcular "hoy". Por defecto `America/Lima`. |
+| `RateLimiting__AuthenticationPerMinute` | No | Límite por IP en las acciones de cuenta (20). |
+| `RateLimiting__TaskWritesPerMinute` | No | Límite por usuario al crear o editar tareas (30). |
+
+No subas a Git valores reales de cadenas de conexión ni claves.
 
 ### Paso 3: Crear la base de datos y las tablas (Migraciones)
 Como el proyecto utiliza **Code First con Migraciones**, **no necesitas crear las tablas manualmente**. Ejecuta el siguiente comando para que Entity Framework Core cree la base de datos `ProjectHubDb` y todas sus tablas automáticamente en tu SQL Server:

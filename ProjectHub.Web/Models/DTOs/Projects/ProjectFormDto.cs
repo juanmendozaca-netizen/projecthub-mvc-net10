@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ProjectHub.Web.Models.Entities;
+using ProjectHub.Web.Time;
 
 namespace ProjectHub.Web.Models.DTOs.Projects;
 
@@ -16,16 +17,17 @@ public class ProjectFormDto : IValidatableObject
     [Display(Name = "Descripción")]
     public string? Description { get; set; }
 
-    [Required]
+    [Required(ErrorMessage = "La fecha de inicio es obligatoria.")]
     [DataType(DataType.Date)]
     [Display(Name = "Fecha de inicio")]
-    public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    public DateOnly StartDate { get; set; } = AppClock.Today;
 
     [DataType(DataType.Date)]
     [Display(Name = "Fecha límite")]
     public DateOnly? DueDate { get; set; }
 
-    [EnumDataType(typeof(ProjectStatus))]
+    [Required(ErrorMessage = "Selecciona un estado.")]
+    [EnumDataType(typeof(ProjectStatus), ErrorMessage = "Selecciona un estado válido.")]
     [Display(Name = "Estado")]
     public ProjectStatus Status { get; set; } = ProjectStatus.Active;
 

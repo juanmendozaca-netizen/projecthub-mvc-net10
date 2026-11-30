@@ -38,6 +38,13 @@ namespace ProjectHub.Web.Controllers
             return View();
         }
 
+        // Muestra una página para respuestas sin contenido (404, 400, 429...). Conserva el código original.
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult Status(int id)
+        {
+            return View(id);
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
