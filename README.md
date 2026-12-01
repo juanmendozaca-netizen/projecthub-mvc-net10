@@ -62,7 +62,7 @@
 | **Frontend** | HTML5, CSS3, JavaScript, Bootstrap `5.3.3` y jQuery `3.7.1` |
 | **Consultas de Datos** | LINQ (Language Integrated Query) sobre EF Core |
 | **Pruebas Automatizadas** | xUnit `2.9.3`, EF Core InMemory y `Microsoft.AspNetCore.Mvc.Testing` (SQLite E2E) |
-| **Nube (Despliegue)** | Pendiente (previsto en Render, con SQL Server alojado en un servicio externo) |
+| **Nube (Despliegue)** | Microsoft Azure (Azure App Service + Azure SQL Database) |
 
 ---
 
@@ -82,14 +82,80 @@ ProjectHub/
 │   ├── Models/
 │   │   ├── Entities/               # Entidades de dominio (Project, TaskItem, Tag, TaskTag y Enums)
 │   │   ├── DTOs/                   # Objetos de transferencia de datos por módulo
-│   │   └── *ViewModel.cs           # Modelos de vista para autenticación y perfil
-│   ├── Security/                   # Constantes de roles y seeder inicial (IdentityRoleSeeder)
+│   │   ├── ProgressCalculator.cs   # Cálculo centralizado de porcentaje de avance
+│   │   └── *ViewModel.cs           # Modelos de vista para autenticación, perfil y errores
+│   ├── Presentation/               # Extensiones de visualización y estilos de enums (EnumDisplayExtensions)
+│   ├── Security/                   # Roles, seeder inicial, PasswordRules, SecurityHeaders, RequestLimits y errores en español
 │   ├── Services/                   # Capa de lógica de negocio y consultas LINQ por módulo
-│   ├── Views/                      # Vistas Razor (.cshtml) organizadas por controlador
-│   └── wwwroot/                    # Recursos estáticos (Bootstrap, CSS, JS)
+│   ├── Time/                       # Reloj de aplicación con zona horaria America/Lima (AppClock)
+│   ├── Views/                      # Vistas Razor (.cshtml) por controlador y páginas de estado HTTP
+│   └── wwwroot/                    # Recursos estáticos (Bootstrap, CSS, JS y validation-es.js)
 │
-└── ProjectHub.Tests/               # Suite de pruebas automatizadas (Unitarias, Servicios y End-to-End HTTP)
+└── ProjectHub.Tests/               # Suite de pruebas automatizadas (Models, Services y EndToEnd HTTP)
 ```
+
+### Modelo de Base de Datos (Tablas y Relaciones)
+
+La base de datos en **SQL Server** se genera mediante **EF Core Code First** y combina las tablas estándar de **ASP.NET Core Identity** (`AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, etc.) con 4 tablas de negocio:
+
+```mermaid
+erDiagram
+    AspNetUsers ||--o{ Projects : "es propietario (OwnerId)"
+    AspNetUsers ||--o{ Tasks : "responsable (AssigneeId)"
+    AspNetUsers ||--o{ Tags : "crea (OwnerId)"
+    Projects ||--o{ Tasks : "contiene (ProjectId)"
+    Tasks ||--o{ TaskTags : "tiene"
+    Tags ||--o{ TaskTags : "clasifica"
+
+    AspNetUsers {
+        nvarchar Id PK
+        nvarchar UserName
+        nvarchar Email
+    }
+
+    Projects {
+        int Id PK
+        nvarchar Name
+        nvarchar Description
+        date StartDate
+        date DueDate
+        int Status
+        datetimeoffset CreatedAtUtc
+        nvarchar OwnerId FK
+    }
+
+    Tasks {
+        int Id PK
+        nvarchar Title
+        nvarchar Description
+        date StartDate
+        date DueDate
+        int Status
+        int Priority
+        datetimeoffset CreatedAtUtc
+        datetimeoffset CompletedAtUtc
+        int ProjectId FK
+        nvarchar AssigneeId FK
+    }
+
+    Tags {
+        int Id PK
+        nvarchar Name
+        nvarchar OwnerId FK
+        datetimeoffset CreatedAtUtc
+    }
+
+    TaskTags {
+        int TaskId PK,FK
+        int TagId PK,FK
+    }
+```
+
+- **Proyectos (`Projects`) -> Tareas (`Tasks`):** relación **1:N** con borrado en cascada (`Cascade`). Si se elimina un proyecto, se eliminan sus tareas asociadas.
+- **Usuarios (`AspNetUsers`) -> Proyectos / Etiquetas:** relación **1:N** con borrado restringido (`Restrict`) mediante `OwnerId` para aislar los datos por propietario.
+- **Usuarios (`AspNetUsers`) -> Tareas (`Tasks`):** relación **1:N opcional** mediante `AssigneeId` con comportamiento `SetNull` (una tarea puede quedar sin asignar).
+- **Tareas (`Tasks`) <-> Etiquetas (`Tags`):** relación **N:M** resuelta mediante la tabla intermedia `TaskTags` con clave primaria compuesta `(TaskId, TagId)` y borrado en cascada (`Cascade`).
+- **Índices y restricciones clave:** índice único `(OwnerId, Name)` en `Tags` para impedir etiquetas duplicadas por usuario, además de índices compuestos en `Projects` (`OwnerId, Status`, `DueDate`) y `Tasks` (`ProjectId, Status`, `ProjectId, DueDate`, `AssigneeId, Status`).
 
 ### Conceptos Técnicos Clave
 1. **Entity Framework Core (Code First) y Consultas LINQ:** Definición de entidades en C#, relaciones con borrado controlado (`Restrict`, `Cascade`, `SetNull`), índices compuestos para optimizar búsquedas y consultas LINQ asíncronas con `AsNoTracking()` para lecturas de alto rendimiento.
