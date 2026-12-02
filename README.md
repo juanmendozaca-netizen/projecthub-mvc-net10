@@ -1,10 +1,11 @@
 <div align="center">
+
 # ProjectHub
- 
+
 ### Sistema web de gestión de proyectos y tareas
- 
+
 Organiza proyectos, asigna tareas, clasifícalas con etiquetas y sigue el avance del equipo en tiempo real.
- 
+
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-512BD4?logo=dotnet&logoColor=white)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-Azure%20SQL-CC2927?logo=microsoftsqlserver&logoColor=white)
@@ -13,21 +14,24 @@ Organiza proyectos, asigna tareas, clasifícalas con etiquetas y sigue el avance
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3.3-7952B3?logo=bootstrap&logoColor=white)
 ![xUnit](https://img.shields.io/badge/Tests-xUnit-5E1F87)
 ![Azure](https://img.shields.io/badge/Deploy-Azure%20App%20Service-0078D4)
- 
+
 **[🌐 Ver la aplicación desplegada](https://projecthub-jc-a7cqdgd3hnfqbhew.westus3-01.azurewebsites.net)**
- 
+
 </div>
------
-##  Descripción general
- 
+
+---
+
+## Descripción general
+
 **ProjectHub** es una aplicación web desarrollada con **ASP.NET Core MVC sobre .NET 10** y **SQL Server**. Permite:
- 
+
 - 📁 Organizar **proyectos** y seguir su porcentaje de avance.
 - ✅ Administrar **tareas** con prioridad, estado y fechas límite.
 - 👤 **Asignar responsables** a cada tarea.
 - 🏷️ Clasificar tareas con **etiquetas** personalizadas.
 - 🔐 Gestionar **usuarios por roles** (`Administrador` y `Usuario`).
 - 📊 Ver métricas de avance en tiempo real en un **Dashboard**.
+
 ---
  
 
